@@ -111,9 +111,7 @@ prior_length=c(prior(student_t(3, 394,17), class = "Intercept"), ##
                prior(student_t(3,0,17), class = "sd"),
                prior(student_t(3,0,17), class = "sigma"))
 
-get_prior(LengthMM ~ 1 + mother_FuniWE + Rank + (1 | Season) + (1 | BornClutchId) + (1 | Month), 
-          data = mother_InbDep)
-  
+
 mod_length=brm(LengthMM ~ 1 + mother_FuniWE + Rank + naive_mother + (1 | Season) + (1 | BornClutchId) + (1 | Month), 
     data = mother_InbDep, 
     cores = 4, 
