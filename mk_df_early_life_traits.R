@@ -6,8 +6,8 @@ setwd("/Users/ahewett1/Documents")## for now we'll ise the old school way
 clutch=read.csv("Barn_owl_general/Data_base_dfs/12.2025/BarnOwls_Legacy_20251208160630_Clutch.csv", header = T) ## clutch records
 egg_df=read.csv("Barn_owl_general/Data_base_dfs/12.2025/BarnOwls_Legacy_20251208160630_Egg.csv", header = T) ## egg measurments
 owl_birb=read.csv("Barn_owl_general/Data_base_dfs/12.2025/BarnOwls_Legacy_20251208160630_Bird.csv", header = T) ## life hist info
-mes=read.csv("Barn_owl_general/Data_base_dfs/12.2025/BarnOwls_Legacy_20251208160630_BirdMeasurement.csv", header = T) ## life hist info
-molt=read.csv("Barn_owl_general/Data_base_dfs/12.2025/BarnOwls_Legacy_20251208160630_BirdMoult.csv", header = T) ## life hist info
+mes=read.csv("Barn_owl_general/Data_base_dfs/12.2025/BarnOwls_Legacy_20251208160630_BirdMeasurement.csv", header = T) ## mesurements
+molt=read.csv("Barn_owl_general/Data_base_dfs/12.2025/BarnOwls_Legacy_20251208160630_BirdMoult.csv", header = T) ## moult
 
 ####################################################
 ## intermediate df for hatching success for sanity checks
@@ -44,6 +44,7 @@ egg_hatching_success_int=clutch%>%
            )
 
 
+
 ####################
 #### Mothers status ####
 ####################
@@ -56,21 +57,20 @@ mum_birth_yr=owl_birb%>%
   separate_wider_delim(HatchingDate, delim = "-", names = c("MotherBirthYear",NA,NA))%>%
   mutate(MotherBirthYear=as.numeric(MotherBirthYear))
 
-## When age unknown estimate from molting - if any regrowth then individual is >1 year because individual looses ##
+## When age unknown estimate from molting - if any regrowth then individual is >1 year because individual looses feathers ##
 mum_molt=molt%>%
   filter(RingId!='')%>%
   group_by(RingId, ObservationDate, MoultType)%>%
   summarise(n=n())%>%
+  filter(MoultType=='Regrow')%>% ## only keep years when ids are listed as regrowing 
   mutate(over_1yr=case_when(
-  #  MoultType=='Broken'&n>0 ~ 'yes',
     MoultType=='Regrow'&n>0 ~ 'yes', 
-    .default = "Unknown"
+    .default = "Unknown" ## should be none unknown
   ))%>%
   mutate(ObservationDate=as.Date(ObservationDate, format = "%d/%m/%Y"))%>%
   separate_wider_delim(ObservationDate, delim = "-", names = c("mum_obs_year",NA,NA))%>%
   ungroup()%>%
-  select(RingId, mum_obs_year, over_1yr)%>%
-  unique()
+  select(RingId, mum_obs_year, over_1yr)
 
 ## when age is unknown estimated from growth stage when ringed 
 owl_measured_mum_age=mes%>%
@@ -102,9 +102,13 @@ mutate(mother_status=case_when(
     is.na(mother_age) & over_1yr %in% c("Unknown", NA) & adult_age > 1 ~ "Adult", 
    TRUE ~ "Unknown"
   ))%>%
-  select(Id, FemaleRing, MaleRing, mother_status)
+  select(Id, FemaleRing, MaleRing, mother_status)%>%
+    unique()
 
-length(which(mother_age_clutch$mother_status=="Unknown")) # 585 - managed to retrieve >500 more mother statuses from measurement files
+
+length(which(mother_age_clutch$mother_status=="Unknown")) # 176 - managed to retrieve >500 more mother statuses from measurement files
+
+table(mother_age_clutch$mother_status)
 
 ##########################
 #### Egg measurements ####
@@ -145,13 +149,15 @@ FROH=read.table("Inbreeding_depression_owls/pheno_df/FHBD_512gen_goodQ_ss_only.t
   select('V1', 'V39')%>% #only get genome-wide FROH (other cols are per chr FROH)
   rename(RingId=V1, FROH=V39) 
 
-new_FuniW=read.table("ID_surv/Calc_Fs/FuniW_allswiss_goodSS.txt", sep=',', header = T)## updated with new re-imp ids
-
+new_FuniW=read.table("ID_surv/Calc_Fs/FuniW_allswiss_goodSS.txt", sep=',', header = T) %>%## updated with new re-imp ids
+  filter(Funiw.t>-0.2) ## probably migrant but strange 
 ##################################################################################################################################
 
 ######################################
 #### putting everything together #####
 ######################################
+
+
 
 ## Egg size inbreeding depression ##
 ## Individual measurements of eggs ## 
@@ -159,28 +165,33 @@ new_FuniW=read.table("ID_surv/Calc_Fs/FuniW_allswiss_goodSS.txt", sep=',', heade
 egg_size_ID=egg_size_indiv%>%
   select(BornClutchId, Rank, Length_corrected, Width_corrected, volume_cm3)%>%
   left_join(mother_age_clutch, by = c('BornClutchId'='Id'), relationship = "many-to-many")%>% ## many eggs in one clutch so matches many 
-  right_join(FROH, by = c('FemaleRing'='RingId'))%>% # joining to inbreeding coeffs of mother
-  right_join(new_FuniW, by = c('FemaleRing'='RingId'))%>% 
+  left_join(FROH, by = c('FemaleRing'='RingId'))%>% # joining to inbreeding coeffs of mother
+  left_join(new_FuniW, by = c('FemaleRing'='RingId'))%>% 
   rename(mother_FROH= FROH, mother_FuniW= Funiw.t)%>% # renaming to mothers F
   left_join(FROH, by = c('MaleRing'='RingId'))%>% # joining to inbreeding coeffs of father
   left_join(new_FuniW, by = c('MaleRing'='RingId'))%>%  ##in some cases we have mother but not father so left join
   rename(father_FROH = FROH, father_FuniW = Funiw.t)%>%
-  left_join(egg_hatching_success_int, by = c('BornClutchId'='Id'))%>%
+  inner_join(egg_hatching_success_int, by = c('BornClutchId'='Id'))%>%## inner join because we have already removed CF clutches from int df
   
   mutate(Rank=as.numeric(Rank), ## making both numeric and then squaring because fits better
          Month=as.numeric(Month))%>%
   mutate(rank_sq=(Rank^2),
          month_sq=(Month^2))%>%
-  select(BornClutchId, Rank, Length_corrected, Width_corrected, volume_cm3, mother_status,
+  select(BornClutchId, Rank, Length_corrected, Width_corrected, volume_cm3, mother_status, FemaleRing,
          mother_FROH, mother_FuniW, father_FROH,father_FuniW, BornEggs, Season, Month, rank_sq, month_sq)%>%
-  unique()
+  drop_na(mother_FuniW, Rank, volume_cm3)%>% ## remove any cases where rank, volume and mother F not known
+  ungroup()
 
+length(which(is.na(egg_size_ID$mother_FROH))) ## 37 more mother ids added
+length(which(is.na(egg_size_ID$father_FROH))) 
+length(which(is.na(egg_size_ID$father_FuniW))) ## 40 more father ids added
 
+ 
 #### saving df ####
 
-# write.table(egg_size_ID,
-#             file = "ID_surv/egg_size_indiv_ID.txt",
-#             row.names = F, quote = F, sep = ",",na = "NA")
+write.table(egg_size_ID,
+            file = "ID_surv/egg_size_indiv_ID.txt",
+            row.names = F, quote = F, sep = ",",na = "NA")
 
 
 
@@ -197,7 +208,8 @@ hatching_suc_df=egg_hatching_success_int%>%
   mutate(Month=as.numeric(Month),
          month_sq=(Month^2))%>%
   select(Id, Season, Month, month_sq, mother_status, perc_hatched, BornEggs, BornBirds, unhatched_eggs,
-         mother_FROH, mother_FuniW, father_FROH, father_FuniW)
+         mother_FROH, mother_FuniW, father_FROH, father_FuniW)%>%
+  drop_na(mother_FuniW)
 
 
 #### saving df ####

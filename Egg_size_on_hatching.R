@@ -120,7 +120,7 @@ summary(mod1.8) ## 5406.3
 
 ### orderedbeta
 mod1.7.1=glmmTMB(perc_hatched ~ ave_volume_cm3 + BornEggs + (1|Season) , data = egg_size_surv, 
-             family = ordbeta)
+             family = ordbeta, weights = BornEggs)
 summary(mod1.7.1) #1745.2
 
 ### orderedbeta
