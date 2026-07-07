@@ -5,7 +5,7 @@ library(gaston)
 ## script calculates a GRM and save it to the scratch 
 ## trailing args for inputfile, output file directory and name of file
 args = commandArgs(trailingOnly = TRUE)
-input_bed_file_path = as.character(args[1]) 
+input_vcf_file_path = as.character(args[1]) 
 scratch = as.character(args[2]) 
 output_file_name = as.character(args[3]) 
 
@@ -91,8 +91,8 @@ get.matchingT<-function(bed,nloc=100000,nb.cores=1){
   }
 }
 
-# read in bed matrix from scratch dir
-bed_mat=read.bed.matrix(input_bed_file_path)
+# read in matrix 
+bed_mat=read.VCF(input_vcf_file_path)
 cat("Dimensions of bed matrix:\n")
 print(dim(bed_mat))
 cat("Number of individuals:", nrow(bed_mat), "\n")
@@ -100,8 +100,8 @@ cat("Number of SNPs:", ncol(bed_mat), "\n")
 print("Finished reading in bed, starting kinship matrix calculation ...")
 
 # calculate allele sharing matrix
-M=get.matchingT(bed_mat, nloc = 100000, nb.cores = 1)
-cat("Matching matrix dimensions:\n")
+M=get.matchingT(bed_mat, nloc = 200000, nb.cores = 1)
+cat("Allele sharing matrix dimensions:\n")
 print(dim(M))
 cat("Number of NaNs in allele sharing matrix matrix:\n")
 print(sum(is.nan(M)))

@@ -53,7 +53,7 @@ summary(mod_vol1.1.2)
 
 
 #########################################################################
-mod_vol1.1.4=glmmTMB(volume_cm3 ~ 1 + mother_FROH + Rank + rank_sq + Month + month_sq + BornEggs + mother_status +
+mod_vol1.1.4=glmmTMB(volume_cm3 ~ 1 + mother_FuniW + Rank + rank_sq + Month + month_sq + BornEggs + mother_status +
                        (1 | Season) + (1|FemaleRing), 
                      data = egg_indivs)
 summary(mod_vol1.1.4)

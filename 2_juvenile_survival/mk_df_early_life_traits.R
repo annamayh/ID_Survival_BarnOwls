@@ -3,11 +3,11 @@
 
 setwd("/Users/ahewett1/Documents")## for now we'll ise the old school way
 
-clutch=read.csv("Barn_owl_general/Data_base_dfs/12.2025/BarnOwls_Legacy_20251208160630_Clutch.csv", header = T) ## clutch records
-egg_df=read.csv("Barn_owl_general/Data_base_dfs/12.2025/BarnOwls_Legacy_20251208160630_Egg.csv", header = T) ## egg measurments
-owl_birb=read.csv("Barn_owl_general/Data_base_dfs/12.2025/BarnOwls_Legacy_20251208160630_Bird.csv", header = T) ## life hist info
-mes=read.csv("Barn_owl_general/Data_base_dfs/12.2025/BarnOwls_Legacy_20251208160630_BirdMeasurement.csv", header = T) ## mesurements
-molt=read.csv("Barn_owl_general/Data_base_dfs/12.2025/BarnOwls_Legacy_20251208160630_BirdMoult.csv", header = T) ## moult
+clutch=read.csv("Barn_owl_general/Data_base_dfs/03_2026_export/BarnOwls_Legacy_20260323171334_Clutch.csv", header = T) ## clutch records
+egg_df=read.csv("Barn_owl_general/Data_base_dfs/03_2026_export/BarnOwls_Legacy_20260323171334_Egg.csv", header = T) ## egg measurments
+owl_birb=read.csv("Barn_owl_general/Data_base_dfs/03_2026_export/BarnOwls_Legacy_20260323171334_Bird.csv", header = T) ## life hist info
+mes=read.csv("Barn_owl_general/Data_base_dfs/03_2026_export/BarnOwls_Legacy_20260323171334_BirdMeasurement.csv", header = T) ## mesurements
+molt=read.csv("Barn_owl_general/Data_base_dfs/03_2026_export/BarnOwls_Legacy_20260323171334_BirdMoult.csv", header = T) ## moult
 
 ####################################################
 ## intermediate df for hatching success for sanity checks
@@ -149,7 +149,7 @@ FROH=read.table("Inbreeding_depression_owls/pheno_df/FHBD_512gen_goodQ_ss_only.t
   select('V1', 'V39')%>% #only get genome-wide FROH (other cols are per chr FROH)
   rename(RingId=V1, FROH=V39) 
 
-new_FuniW=read.table("ID_surv/Calc_Fs/FuniW_allswiss_goodSS.txt", sep=',', header = T) %>%## updated with new re-imp ids
+new_FuniW=read.table("ID_surv/Calc_Fs/FuniW_allswiss_ReimpRP_goodSS_5_2026.txt", sep=',', header = T) %>%## updated with new re-imp ids
   filter(Funiw.t>-0.2) ## probably migrant but strange 
 ##################################################################################################################################
 

@@ -2,7 +2,7 @@
 library(tidyverse)
 library(glmmTMB)
 library(ggeffects)
-setwd("/Users/ahewett1/Documents")## for now we'll ise the old school way
+setwd("/Users/ahewett1/Documents")## 
 
 
 full_hatching_success_df=read.table("ID_surv/egg_hatching_success.txt",sep=",", header=T)
