@@ -4,7 +4,6 @@
 setwd("/Users/ahewett1/Documents")## for now we'll ise the old school way
 
 clutch=read.csv("Barn_owl_general/Data_base_dfs/03_2026_export/BarnOwls_Legacy_20260323171334_Clutch.csv", header = T) ## clutch records
-egg_df=read.csv("Barn_owl_general/Data_base_dfs/03_2026_export/BarnOwls_Legacy_20260323171334_Egg.csv", header = T) ## egg measurments
 owl_birb=read.csv("Barn_owl_general/Data_base_dfs/03_2026_export/BarnOwls_Legacy_20260323171334_Bird.csv", header = T) ## life hist info
 mes=read.csv("Barn_owl_general/Data_base_dfs/03_2026_export/BarnOwls_Legacy_20260323171334_BirdMeasurement.csv", header = T) ## mesurements
 molt=read.csv("Barn_owl_general/Data_base_dfs/03_2026_export/BarnOwls_Legacy_20260323171334_BirdMoult.csv", header = T) ## moult
@@ -109,38 +108,6 @@ mutate(mother_status=case_when(
 length(which(mother_age_clutch$mother_status=="Unknown")) # 176 - managed to retrieve >500 more mother statuses from measurement files
 
 table(mother_age_clutch$mother_status)
-
-##########################
-#### Egg measurements ####
-##########################
-egg_size_indiv=egg_df%>%
-  select(BornClutchId, RaisedClutchId,Rank,EggStatus,Width,Length,WeightGrams)%>%
-  filter(Width>100&Length>100)%>% #remove eggs less than 100mm (2000 records)
-  filter(Length>Width) %>%# remove eggs where lenght is longer than width (probably recorded wrong)
-  mutate(Length_corrected=0.1*Length,
-         Width_corrected=0.1*Width,
-         volume_cm3=(((pi/6)*(Length_corrected*(Width_corrected)^2)))/1000)%>%
-  group_by(BornClutchId)%>%
-  distinct(Rank, .keep_all = T)%>% ## keep one record per egg (first measurement), could take ave?
-  ungroup()
-## V = (pi/6) * LB^2
-## where L = length and B = maximum bredth
-## 'The Volume of an Egg' Preston et al. 1974
-
-#### Average size of egg per clutch ####
-# (Var between clutches confirmed to be larger than within clutches)
-egg_size_ave_clutch=egg_size_indiv%>%
-  group_by(BornClutchId)%>%
-  drop_na(Rank, Width, Length)%>%
-  distinct(Rank, .keep_all = T)%>% #only keeping one record per egg (or rank) .. could see how it changes if we keep everything?
-  mutate(ave_width=mean(Width),
-         ave_length=mean(Length),
-         ave_mass=mean(WeightGrams), 
-         ave_volume_cm3=mean(volume_cm3))%>%
-  ungroup()%>%
-  select(BornClutchId, ave_width, ave_length, ave_mass, ave_volume_cm3)%>%
-  distinct(BornClutchId, .keep_all = T)
-
 
 #################################
 ####  inbreeding coefficients ####
